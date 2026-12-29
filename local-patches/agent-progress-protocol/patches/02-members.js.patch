@@ -1,0 +1,21 @@
+diff --git a/lib/members.js b/lib/members.js
+index 4a95fa4..f4cb2ab 100644
+--- a/lib/members.js
++++ b/lib/members.js
+@@ -23,6 +23,7 @@ import { mailboxPrompt } from "./mailbox.js";
+ import { nearestLiveLead } from "./lineage.js";
+ import { appendTeamEvent, captainSessionOf } from "./events.js";
+ import { TERMINAL_TASK_STATUSES } from "./types.js";
++import { MANDATORY_PROGRESS_PROTOCOL } from "./progress.js";
+ /** Persona snapshot of a profile protocol; the full text lives on team.json. */
+ export const PERSONA_PROTOCOL_MAX_CHARS = 400;
+ /**
+@@ -938,6 +939,8 @@ ${injectedPrompt}
+ - The captain and your teammates reach you through messages. Coordination arrives at your nearest model step. Apply it to your current attempt; a task assignment starts a separate turn.
+ When you receive a task, treat the assignment prompt's dependency results as source material. Do not ignore them.
+ 
++${MANDATORY_PROGRESS_PROTOCOL}
++
+ Working rules:
+ 1. When you receive a task assignment, call agent_teams_claim_task with the task id. Keep the returned attempt_id: include it in every agent_teams_update_task call for that execution attempt. Then mark the task in_progress.
+ 2. Work thoroughly with your available tools; do not cut corners.

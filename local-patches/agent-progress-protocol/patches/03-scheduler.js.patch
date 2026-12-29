@@ -1,0 +1,21 @@
+diff --git a/lib/scheduler.js b/lib/scheduler.js
+index ab76c98..fbbcce2 100644
+--- a/lib/scheduler.js
++++ b/lib/scheduler.js
+@@ -19,6 +19,7 @@ import { isCurrentMail, mailboxPrompt } from "./mailbox.js";
+ import { appendMailbox, createMessage, readMailbox, markMailboxDelivered, discardMailboxMessages, beginTaskAttempt, CAPTAIN_KEY, claimMailboxDelivery, findTeamByParticipant, invalidateTaskAttempt, isTeamSuspended, readTeam, readPendingMailbox, releaseMailboxDelivery, reviewAssigneeError, unsatisfiedDependencies, withTeamLock, writeTeam, } from "./state.js";
+ import { contractStaleness, isVerdictKind, taskKindOf, verdictScopePatterns } from "./quality-gates.js";
+ import { digestWorkspacePaths, snapshotWorkspacePaths } from "./artifacts.js";
++import { MANDATORY_PROGRESS_PROTOCOL } from "./progress.js";
+ /** Per-dependency output cap in the assignment prompt. */
+ export const DEPENDENCY_OUTPUT_MAX_CHARS = 2_000;
+ /** Combined dependency-output budget in the assignment prompt. */
+@@ -167,6 +168,8 @@ ${executionPrompt === undefined || executionPrompt === '' ? '' : `
+ Execution guidance:
+ ${executionPrompt}
+ `}
++${MANDATORY_PROGRESS_PROTOCOL}
++
+ Completed dependency results:
+ ${formatDependencyOutputs(ticket.dependencyOutputs)}
+ 

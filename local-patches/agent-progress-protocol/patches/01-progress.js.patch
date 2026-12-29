@@ -1,0 +1,48 @@
+diff --git a/lib/progress.js b/lib/progress.js
+index fec1fb8..95a6104 100644
+--- a/lib/progress.js
++++ b/lib/progress.js
+@@ -24,6 +24,22 @@ export const MAX_PROGRESS_INTERVAL_SEC = 3600;
+ /** Upper bound for the member progress projection returned by snapshots. */
+ export const PROGRESS_TEXT_MAX_CHARS = 300;
+ 
++/**
++ * Standing progress contract injected into every member persona and task
++ * assignment. The plugin originally relied on a softer reminder and on the
++ * captain remembering to brief each member; long reasoning turns then skipped
++ * the reminder without an acknowledgement. Keep this text explicit so every
++ * new member and every auto-assignment carries the same enforceable rule.
++ */
++export const MANDATORY_PROGRESS_PROTOCOL = [
++    '【强制进度协议｜每次任务、每个 attempt 始终生效，优先于任何“有空再报/做完再报”的习惯】',
++    '1. 主动汇报：持续工作期间约每60秒主动向 captain 汇报一次。用 agent_teams_send_message（to="captain"，带 source_task_id 与 source_attempt_id）发 2–4 行：结论：…；正在做：…；卡点：…（无则写暂无）；下一步：…。主动汇报要说明最新状态，不要只发无新信息的空确认；汇报后继续原任务，不要结束 turn。',
++    '2. 提醒是强制确认：收到任何 AgentTeams 自动进度提醒后，你的下一个工具调用必须是 agent_teams_update_task（task_id、当前 attempt_id、status="in_progress"、简短 output="结论：…；正在做：…；卡点：…"）。在它返回之前，不得调用任何其他工具，不得继续写文件、运行命令、搜索、压缩上下文、继续分析或结束 turn。不得以“已汇报过”“刚收到过提醒”“正在收尾”为理由跳过或延后；即使此前已经汇报过，每一条提醒也都必须响应，并作为一次新的强制确认。update_task 返回后继续原任务。',
++    '3. 有界小步：把工作拆成以约1分钟为上限的有界小步；禁止先闷头写完一大段或整个实现再补报。无法确认时间时，每完成一个有界小步就立即汇报；不要长时间既不更新任务也不汇报。',
++    '4. 后续提醒不是重复催办，而是新的强制确认；不要把它当成“知道了、稍后再报”的例行提示。必须立即用一个简短的 update_task 回应，然后继续原任务。',
++    '5. 边界：此协议不改变任务范围或验收标准，也不改变质量门禁。完成或阻塞仍按正常契约用 update_task(status=completed/failed) 加结构化证据收尾；不要用进度冒充完成，不要仅因发进度就结束当前 turn。',
++].join('\n');
++
+ /**
+  * Normalize the owner-configured interval to an integer number of seconds.
+  * Missing/non-numeric values fall back to the 60s default; numeric values are
+@@ -86,12 +102,15 @@ export function memberProgressSnapshot(tasks, memberName) {
+     };
+ }
+ 
+-/** Reminder text: asks for a short progress note only, never a scope/status change. */
++/** Reminder text: a mandatory acknowledgement, never a scope/status change. */
+ export function progressReminderText(taskId, attemptId) {
+-    return `[AgentTeams 自动进度提醒] 你在任务 ${JSON.stringify(taskId)} 的当前 attempt ${JSON.stringify(attemptId)} 上运行。`
+-        + `请在下一个可用的 step 首先调用 agent_teams_update_task，task_id=${JSON.stringify(taskId)}，attempt_id=${JSON.stringify(attemptId)}，`
+-        + 'status="in_progress"，output="结论：…；正在做：…；卡点：…（无则写暂无）"。保持简短。'
+-        + '这只是进度同步：不要改任务范围/验收标准，不要标 completed/failed，不要停止工作，不要仅因发进度就结束当前 turn。写完继续原任务。';
++    return `[AgentTeams 强制进度确认] 你在任务 ${JSON.stringify(taskId)} 的当前 attempt ${JSON.stringify(attemptId)} 上运行。`
++        + `收到本条后，你的下一个工具调用必须是 agent_teams_update_task，task_id=${JSON.stringify(taskId)}，attempt_id=${JSON.stringify(attemptId)}，status="in_progress"，output="结论：…；正在做：…；卡点：…（无则写暂无）"（保持简短）。`
++        + '在它返回之前，不得调用任何其他工具，不得继续写文件、运行命令、搜索、压缩上下文、继续分析或结束 turn；不要用“已汇报过”“正在收尾”等理由跳过或延后。'
++        + '即使你此前已经汇报过，也必须响应本条：后续每条提醒都不是重复催办，而是再次要求一次新的强制确认；必须立即用这个简短的 update_task 回应。'
++        + '请持续按约每60秒主动向 captain 汇报一次，并把工作拆成以约1分钟为上限的有界小步，完成一小步就同步进度。'
++        + '这只是进度同步：不要改变任务范围/验收标准，不要标 completed/failed，不要用进度冒充完成。'
++        + 'agent_teams_update_task 返回后继续原任务，不要停止工作，也不要仅因发进度就结束当前 turn。';
+ }
+ 
+ /**
